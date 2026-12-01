@@ -1,0 +1,2009 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "$authentication": {
+      "defaultValue": {},
+      "type": "SecureObject"
+    },
+    "$connections": {
+      "defaultValue": {},
+      "type": "Object"
+    }
+  },
+  "triggers": {
+    "Recurrence": {
+      "recurrence": {
+        "interval": 1,
+        "frequency": "Day",
+        "timeZone": "India Standard Time",
+        "schedule": {
+          "hours": [
+            "12",
+            "18",
+            "22",
+            "8"
+          ],
+          "minutes": [
+            0
+          ]
+        }
+      },
+      "evaluatedRecurrence": {
+        "interval": 1,
+        "frequency": "Day",
+        "timeZone": "India Standard Time",
+        "schedule": {
+          "hours": [
+            "12",
+            "18",
+            "22",
+            "8"
+          ],
+          "minutes": [
+            0
+          ]
+        }
+      },
+      "type": "Recurrence"
+    }
+  },
+  "actions": {
+    "Config_League_ID": {
+      "type": "Compose",
+      "inputs": 0,
+      "runAfter": {}
+    },
+    "Check_Configuration": {
+      "type": "If",
+      "expression": {
+        "and": [
+          {
+            "greater": [
+              "@int(outputs('Config_League_ID'))",
+              0
+            ]
+          }
+        ]
+      },
+      "actions": {},
+      "else": {
+        "actions": {
+          "Terminate_Unconfigured": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "InvalidConfiguration",
+                "message": "Set a positive FPL classic league ID before running the flow."
+              }
+            }
+          }
+        }
+      },
+      "runAfter": {
+        "Config_League_ID": [
+          "Succeeded"
+        ]
+      }
+    },
+    "HTTP_Bootstrap": {
+      "runAfter": {
+        "Initialize_varPrevRanks": [
+          "Succeeded"
+        ]
+      },
+      "type": "Http",
+      "inputs": {
+        "uri": "https://fantasy.premierleague.com/api/bootstrap-static/",
+        "method": "GET"
+      },
+      "runtimeConfiguration": {
+        "contentTransfer": {
+          "transferMode": "Chunked"
+        }
+      }
+    },
+    "Apply_to_each_Event": {
+      "foreach": "@body('HTTP_Bootstrap')?['events']",
+      "actions": {
+        "Condition": {
+          "actions": {
+            "Set_variable": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varLastFinishedGW",
+                "value": "@int(items('Apply_to_each_Event')?['id'])"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@items('Apply_to_each_Event')?['finished']",
+                  true
+                ]
+              }
+            ]
+          },
+          "type": "If"
+        }
+      },
+      "runAfter": {
+        "HTTP_Bootstrap": [
+          "Succeeded"
+        ]
+      },
+      "type": "Foreach"
+    },
+    "Initialize_variable": {
+      "runAfter": {
+        "Check_Configuration": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varPage",
+            "type": "integer",
+            "value": 1
+          }
+        ]
+      }
+    },
+    "Initialize_variable_1": {
+      "runAfter": {
+        "Initialize_variable": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varHasNext",
+            "type": "boolean",
+            "value": true
+          }
+        ]
+      }
+    },
+    "Initialize_variable_1_1": {
+      "runAfter": {
+        "Initialize_variable_1": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varManagers",
+            "type": "array",
+            "value": []
+          }
+        ]
+      }
+    },
+    "Initialize_variable_1_1_1": {
+      "runAfter": {
+        "Initialize_variable_1_1": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varLastFinishedGW",
+            "type": "integer",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "Initialize_variable_1_1_1_2": {
+      "runAfter": {
+        "Initialize_variable_1_1_1": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varWindowStartGW",
+            "type": "integer",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "Initialize_variable_1_1_1_2_1": {
+      "runAfter": {
+        "Initialize_variable_1_1_1_2": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varWindowEndGW",
+            "type": "integer",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "Initialize_variable_1_1_1_2_1_1": {
+      "runAfter": {
+        "Initialize_variable_1_1_1_2_1": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varScores",
+            "type": "array",
+            "value": []
+          }
+        ]
+      }
+    },
+    "Initialize_variable_1_1_1_2_1_1_1": {
+      "runAfter": {
+        "Initialize_variable_1_1_1_2_1_1": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varRankedScores",
+            "type": "array",
+            "value": []
+          }
+        ]
+      }
+    },
+    "Condition_1": {
+      "actions": {
+        "Set_variable_1": {
+          "type": "SetVariable",
+          "inputs": {
+            "name": "varWindowEndGW",
+            "value": "@variables('varLastFinishedGW')"
+          }
+        },
+        "Set_variable_2": {
+          "runAfter": {
+            "Set_variable_1": [
+              "Succeeded"
+            ]
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "varWindowStartGW",
+            "value": "@add(\n  mul(\n    div(\n      sub(variables('varLastFinishedGW'), 1),\n      4\n    ),\n    4\n  ),\n  1\n)"
+          }
+        }
+      },
+      "runAfter": {
+        "Apply_to_each_Held_Window": [
+          "Succeeded"
+        ]
+      },
+      "else": {
+        "actions": {
+          "Terminate": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Succeeded"
+            }
+          }
+        }
+      },
+      "expression": {
+        "and": [
+          {
+            "greaterOrEquals": [
+              "@variables('varLastFinishedGW')",
+              1
+            ]
+          },
+          {
+            "greater": [
+              "@variables('varLastFinishedGW')",
+              "@outputs('Get_Max_Value')"
+            ]
+          },
+          {
+            "lessOrEquals": [
+              "@variables('varLastFinishedGW')",
+              36
+            ]
+          }
+        ]
+      },
+      "type": "If"
+    },
+    "Do_until_All_Managers_Loaded": {
+      "actions": {
+        "HTTP_Standings": {
+          "type": "Http",
+          "inputs": {
+            "uri": "@concat('https://fantasy.premierleague.com/api/leagues-classic/',string(outputs('Config_League_ID')),'/standings/')",
+            "method": "GET",
+            "queries": {
+              "page_standings": "@{string(variables('varPage'))}"
+            }
+          },
+          "runtimeConfiguration": {
+            "contentTransfer": {
+              "transferMode": "Chunked"
+            }
+          }
+        },
+        "Apply_to_each_Standings_Manager": {
+          "foreach": "@body('HTTP_Standings')?['standings']?['results']",
+          "actions": {
+            "Append_to_array_variable": {
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "varManagers",
+                "value": {
+                  "ManagerID": "@{items('Apply_to_each_Standings_Manager')?['entry']}",
+                  "ManagerName": "@{items('Apply_to_each_Standings_Manager')?['player_name']}",
+                  "TeamName": "@{items('Apply_to_each_Standings_Manager')?['entry_name']}"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "HTTP_Standings": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach"
+        },
+        "Increment_Page": {
+          "runAfter": {
+            "Set_variable_3": [
+              "Succeeded"
+            ]
+          },
+          "type": "IncrementVariable",
+          "inputs": {
+            "name": "varPage",
+            "value": 1
+          }
+        },
+        "Set_variable_3": {
+          "runAfter": {
+            "Apply_to_each_Standings_Manager": [
+              "Succeeded"
+            ]
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "varHasNext",
+            "value": "@coalesce(body('HTTP_Standings')?['standings']?['has_next'],false)"
+          }
+        }
+      },
+      "runAfter": {
+        "Condition_1": [
+          "Succeeded"
+        ]
+      },
+      "expression": "@equals(variables('varHasNext'), false)",
+      "limit": {
+        "count": 60,
+        "timeout": "PT1H"
+      },
+      "type": "Until"
+    },
+    "Apply_to_each_Manager": {
+      "foreach": "@variables('varManagers')",
+      "actions": {
+        "HTTP_Manager_History": {
+          "runAfter": {
+            "Set_variable_4": [
+              "Succeeded"
+            ]
+          },
+          "type": "Http",
+          "inputs": {
+            "uri": "@concat(\n  'https://fantasy.premierleague.com/api/entry/',\n  string(items('Apply_to_each_Manager')?['ManagerID']),\n  '/history/'\n)",
+            "method": "GET"
+          },
+          "runtimeConfiguration": {
+            "contentTransfer": {
+              "transferMode": "Chunked"
+            }
+          }
+        },
+        "Filter_EndGW": {
+          "runAfter": {
+            "Apply_to_each_WindowTransfer": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('HTTP_Manager_History')?['current']",
+            "where": "@equals(\n  item()?['event'],\n  variables('varWindowEndGW')\n)"
+          }
+        },
+        "Filter_PreviousGW": {
+          "runAfter": {
+            "Filter_EndGW": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('HTTP_Manager_History')?['current']",
+            "where": "@equals(\n  item()?['event'],\n  sub(variables('varWindowStartGW'), 1)\n)"
+          }
+        },
+        "Compose_WindowPoints": {
+          "runAfter": {
+            "Select_Window_GW_Text": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@sub(\n  int(coalesce(first(body('Filter_EndGW'))?['total_points'], 0)),\n  int(coalesce(first(body('Filter_PreviousGW'))?['total_points'], 0))\n)"
+        },
+        "Append_to_array_variable_1": {
+          "runAfter": {
+            "Compose_WindowPoints": [
+              "Succeeded"
+            ]
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "varScores",
+            "value": {
+              "ManagerID": "@{items('Apply_to_each_Manager')?['ManagerID']}",
+              "ManagerName": "@{items('Apply_to_each_Manager')?['ManagerName']}",
+              "TeamName": "@{items('Apply_to_each_Manager')?['TeamName']}",
+              "WindowStartGW": "@{variables('varWindowStartGW')}",
+              "WindowEndGW": "@{variables('varWindowEndGW')}",
+              "WindowPoints": "@{outputs('Compose_WindowPoints')}",
+              "CumulativePoints": "@{first(body('Filter_EndGW'))?['total_points']}",
+              "PreviousCumulativePoints": "@{if(empty(body('Filter_PreviousGW')),0,first(body('Filter_PreviousGW'))?['total_points'])}",
+              "WindowTransfers": "@{variables('varWindowTransfers')}",
+              "GWBreakdown": "@{join(body('Select_Window_GW_Text'),' | ')}"
+            }
+          }
+        },
+        "HTTP_Manager_Transfers": {
+          "runAfter": {
+            "HTTP_Manager_History": [
+              "Succeeded"
+            ]
+          },
+          "type": "Http",
+          "inputs": {
+            "uri": "@concat(\n    'https://fantasy.premierleague.com/api/entry/',\n    string(items('Apply_to_each_Manager')?['ManagerID']),\n    '/transfers/'\n)",
+            "method": "GET"
+          },
+          "runtimeConfiguration": {
+            "contentTransfer": {
+              "transferMode": "Chunked"
+            }
+          }
+        },
+        "Filter_Wildcard_FreeHit_Chips": {
+          "runAfter": {
+            "HTTP_Manager_Transfers": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('HTTP_Manager_History')?['chips']",
+            "where": "@or(\n    equals(toLower(item()?['name']), 'wildcard'),\n    equals(toLower(item()?['name']), 'freehit')\n)"
+          }
+        },
+        "Filter_Window_Transfers": {
+          "runAfter": {
+            "Filter_Wildcard_FreeHit_Chips": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('HTTP_Manager_Transfers')",
+            "where": "@and(\n    greaterOrEquals(\n        int(item()?['event']),\n        variables('varWindowStartGW')\n    ),\n    lessOrEquals(\n        int(item()?['event']),\n        variables('varWindowEndGW')\n    )\n)"
+          }
+        },
+        "Set_variable_4": {
+          "type": "SetVariable",
+          "inputs": {
+            "name": "varWindowTransfers",
+            "value": 0
+          }
+        },
+        "Apply_to_each_WindowTransfer": {
+          "foreach": "@body('Filter_Window_Transfers')",
+          "actions": {
+            "Filter_Chips_For_Transfer": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Filter_Wildcard_FreeHit_Chips')",
+                "where": "@equals(\n    int(item()?['event']),\n    int(items('Apply_to_each_WindowTransfer')?['event'])\n)"
+              }
+            },
+            "Condition_3": {
+              "actions": {
+                "Increment_variable": {
+                  "type": "IncrementVariable",
+                  "inputs": {
+                    "name": "varWindowTransfers",
+                    "value": 1
+                  }
+                }
+              },
+              "runAfter": {
+                "Filter_Chips_For_Transfer": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@length(body('Filter_Chips_For_Transfer'))",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Filter_Window_Transfers": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach"
+        },
+        "Filter_Window_GWs": {
+          "runAfter": {
+            "Filter_PreviousGW": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('HTTP_Manager_History')?['current']",
+            "where": "@and(greaterOrEquals(item()?['event'],variables('varWindowStartGW')),lessOrEquals(item()?['event'],variables('varWindowEndGW')))"
+          }
+        },
+        "Select_Window_GW_Text": {
+          "runAfter": {
+            "Filter_Window_GWs": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Filter_Window_GWs')",
+            "select": "@concat('GW',string(item()?['event']),' ',string(sub(item()?['points'],item()?['event_transfers_cost'])))"
+          }
+        }
+      },
+      "runAfter": {
+        "Initialize_variable_3": [
+          "Succeeded"
+        ]
+      },
+      "type": "Foreach"
+    },
+    "Apply_to_each_Score": {
+      "foreach": "@variables('varScores')",
+      "actions": {
+        "Filter_HigherScores": {
+          "type": "Query",
+          "inputs": {
+            "from": "@variables('varScores')",
+            "where": "@or(\n    greater(\n        int(item()?['WindowPoints']),\n        int(items('Apply_to_each_Score')?['WindowPoints'])\n    ),\n    and(\n        equals(\n            int(item()?['WindowPoints']),\n            int(items('Apply_to_each_Score')?['WindowPoints'])\n        ),\n        less(\n            int(item()?['WindowTransfers']),\n            int(items('Apply_to_each_Score')?['WindowTransfers'])\n        )\n    )\n)"
+          }
+        },
+        "Compose_WindowRank": {
+          "runAfter": {
+            "Filter_HigherScores": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@add(\n  length(body('Filter_HigherScores')),\n  1\n)"
+        },
+        "Append_to_array_variable_2": {
+          "runAfter": {
+            "Compose_WindowRank": [
+              "Succeeded"
+            ]
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "varRankedScores",
+            "value": {
+              "ManagerID": "@{items('Apply_to_each_Score')?['ManagerID']}",
+              "ManagerName": "@{items('Apply_to_each_Score')?['ManagerName']}",
+              "TeamName": "@{items('Apply_to_each_Score')?['TeamName']}",
+              "WindowStartGW": "@{items('Apply_to_each_Score')?['WindowStartGW']}",
+              "WindowEndGW": "@{items('Apply_to_each_Score')?['WindowEndGW']}",
+              "WindowPoints": "@{items('Apply_to_each_Score')?['WindowPoints']}",
+              "WindowRank": "@{outputs('Compose_WindowRank')}",
+              "CumulativePoints": "@{items('Apply_to_each_Score')?['CumulativePoints']}",
+              "PreviousCumulativePoints": "@{items('Apply_to_each_Score')?['PreviousCumulativePoints']}",
+              "WindowTransfers": "@{items('Apply_to_each_Score')?['WindowTransfers']}",
+              "GWBreakdown": "@{items('Apply_to_each_Score')?['GWBreakdown']}"
+            }
+          }
+        }
+      },
+      "runAfter": {
+        "Apply_to_each_Manager": [
+          "Succeeded"
+        ]
+      },
+      "type": "Foreach"
+    },
+    "Apply_to_each_RankedScore": {
+      "foreach": "@variables('varRankedScores')",
+      "actions": {
+        "Compose_WindowKey": {
+          "type": "Compose",
+          "inputs": "@concat(string(outputs('Config_League_ID')),'-GW',string(items('Apply_to_each_RankedScore')?['WindowStartGW']),'-',string(items('Apply_to_each_RankedScore')?['ManagerID']))"
+        },
+        "SP_Get_Existing_Record": {
+          "runAfter": {
+            "Compose_WindowKey": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://example.invalid/sites/fpl",
+              "table": "00000000-0000-4000-8000-000000000000",
+              "$filter": "@concat(\n  'WindowKey eq ''',\n  outputs('Compose_WindowKey'),\n  ''''\n)",
+              "$top": 1
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Condition_2": {
+          "actions": {
+            "Update_item": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "https://example.invalid/sites/fpl",
+                  "table": "00000000-0000-4000-8000-000000000000",
+                  "id": "@int(first(body('SP_Get_Existing_Record')?['value'])?['ID'])",
+                  "item/Title": "@concat(items('Apply_to_each_RankedScore')?['TeamName'],' - GW',string(items('Apply_to_each_RankedScore')?['WindowStartGW']),'-',string(items('Apply_to_each_RankedScore')?['WindowEndGW']))",
+                  "item/WindowKey": "@outputs('Compose_WindowKey')",
+                  "item/LeagueID": "@int(outputs('Config_League_ID'))",
+                  "item/ManagerID": "@int(items('Apply_to_each_RankedScore')?['ManagerID'])",
+                  "item/ManagerName": "@items('Apply_to_each_RankedScore')?['ManagerName']",
+                  "item/TeamName": "@items('Apply_to_each_RankedScore')?['TeamName']",
+                  "item/WindowStartGW": "@int(items('Apply_to_each_RankedScore')?['WindowStartGW'])",
+                  "item/WindowEndGW": "@int(items('Apply_to_each_RankedScore')?['WindowEndGW'])",
+                  "item/WindowPoints": "@int(items('Apply_to_each_RankedScore')?['WindowPoints'])",
+                  "item/WindowRank": "@int(items('Apply_to_each_RankedScore')?['WindowRank'])",
+                  "item/CumulativePoints": "@int(coalesce(items('Apply_to_each_RankedScore')?['CumulativePoints'],0))",
+                  "item/PreviousCumulativePoints": "@int(coalesce(items('Apply_to_each_RankedScore')?['PreviousCumulativePoints'],0))",
+                  "item/LastUpdated": "@utcNow()",
+                  "item/WindowTransfers": "@int(items('Apply_to_each_RankedScore')?['WindowTransfers'])"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "PatchItem"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Append_PrevRank": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Create_item": {
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "parameters": {
+                    "dataset": "https://example.invalid/sites/fpl",
+                    "table": "00000000-0000-4000-8000-000000000000",
+                    "item/Title": "@concat(items('Apply_to_each_RankedScore')?['TeamName'],' - GW',string(items('Apply_to_each_RankedScore')?['WindowStartGW']),'-',string(items('Apply_to_each_RankedScore')?['WindowEndGW']))",
+                    "item/WindowKey": "@outputs('Compose_WindowKey')",
+                    "item/LeagueID": "@int(outputs('Config_League_ID'))",
+                    "item/ManagerID": "@int(items('Apply_to_each_RankedScore')?['ManagerID'])",
+                    "item/ManagerName": "@items('Apply_to_each_RankedScore')?['ManagerName']",
+                    "item/TeamName": "@items('Apply_to_each_RankedScore')?['TeamName']",
+                    "item/WindowStartGW": "@int(items('Apply_to_each_RankedScore')?['WindowStartGW'])",
+                    "item/WindowEndGW": "@int(items('Apply_to_each_RankedScore')?['WindowEndGW'])",
+                    "item/WindowPoints": "@int(items('Apply_to_each_RankedScore')?['WindowPoints'])",
+                    "item/WindowRank": "@int(items('Apply_to_each_RankedScore')?['WindowRank'])",
+                    "item/CumulativePoints": "@int(coalesce(items('Apply_to_each_RankedScore')?['CumulativePoints'],0))",
+                    "item/PreviousCumulativePoints": "@int(coalesce(items('Apply_to_each_RankedScore')?['PreviousCumulativePoints'],0))",
+                    "item/LastUpdated": "@utcNow()",
+                    "item/WindowTransfers": "@int(items('Apply_to_each_RankedScore')?['WindowTransfers'])"
+                  },
+                  "host": {
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                    "connectionName": "shared_sharepointonline",
+                    "operationId": "PostItem"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                }
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(body('SP_Get_Existing_Record')?['value'])",
+                  0
+                ]
+              }
+            ]
+          },
+          "type": "If"
+        },
+        "Append_PrevRank": {
+          "runAfter": {
+            "SP_Get_Existing_Record": [
+              "Succeeded"
+            ]
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "varPrevRanks",
+            "value": {
+              "ManagerID": "@{items('Apply_to_each_RankedScore')?['ManagerID']}",
+              "PrevRank": "@int(coalesce(first(body('SP_Get_Existing_Record')?['value'])?['WindowRank'],0))"
+            }
+          }
+        }
+      },
+      "runAfter": {
+        "Apply_to_each_Score": [
+          "Succeeded"
+        ]
+      },
+      "type": "Foreach"
+    },
+    "Select_TeamsLeaderboard": {
+      "runAfter": {
+        "Apply_to_each_RankedScore": [
+          "Succeeded"
+        ]
+      },
+      "type": "Select",
+      "inputs": {
+        "from": "@variables('varRankedScores')",
+        "select": {
+          "ManagerID": "@item()?['ManagerID']",
+          "ManagerName": "@item()?['ManagerName']",
+          "TeamName": "@item()?['TeamName']",
+          "WindowPoints": "@int(item()?['WindowPoints'])",
+          "WindowRank": "@int(item()?['WindowRank'])",
+          "SortPoints": "@int(item()?['WindowPoints'])",
+          "SortRank": "@int(item()?['WindowRank'])",
+          "WindowTransfers": "@int(item()?['WindowTransfers'])",
+          "GWBreakdown": "@item()?['GWBreakdown']"
+        }
+      }
+    },
+    "Compose_SortedLeaderboard": {
+      "runAfter": {
+        "Select_TeamsLeaderboard": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose",
+      "inputs": "@sort(\n  body('Select_TeamsLeaderboard'),\n  'SortRank'\n)"
+    },
+    "Initialize_variable_2": {
+      "runAfter": {
+        "Compose_SortedLeaderboard": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varCardRows",
+            "type": "array",
+            "value": []
+          }
+        ]
+      }
+    },
+    "Apply_to_each_TeamsLeaderboard": {
+      "foreach": "@outputs('Compose_SortedLeaderboard')",
+      "actions": {
+        "Append_Detail": {
+          "runAfter": {
+            "Append_Row": [
+              "Succeeded"
+            ]
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "varCardRows",
+            "value": {
+              "type": "Container",
+              "id": "@concat('d_',string(items('Apply_to_each_TeamsLeaderboard')?['ManagerID']))",
+              "isVisible": false,
+              "style": "emphasis",
+              "items": [
+                {
+                  "type": "TextBlock",
+                  "wrap": true,
+                  "text": "@items('Apply_to_each_TeamsLeaderboard')?['GWBreakdown']"
+                },
+                {
+                  "type": "ActionSet",
+                  "actions": [
+                    {
+                      "type": "Action.OpenUrl",
+                      "title": "Open team on FPL",
+                      "url": "@concat('https://fantasy.premierleague.com/entry/',string(items('Apply_to_each_TeamsLeaderboard')?['ManagerID']),'/event/',string(variables('varWindowEndGW')))"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "Append_Row": {
+          "runAfter": {
+            "Compose_Move": [
+              "Succeeded"
+            ]
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "varCardRows",
+            "value": {
+              "type": "ColumnSet",
+              "separator": true,
+              "spacing": "Small",
+              "selectAction": {
+                "type": "Action.ToggleVisibility",
+                "targetElements": "@createArray(concat('d_',string(items('Apply_to_each_TeamsLeaderboard')?['ManagerID'])))"
+              },
+              "columns": [
+                {
+                  "type": "Column",
+                  "width": "30px",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "weight": "Bolder",
+                      "text": "@concat('#',string(items('Apply_to_each_TeamsLeaderboard')?['WindowRank']))"
+                    }
+                  ]
+                },
+                {
+                  "type": "Column",
+                  "width": "stretch",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "weight": "Bolder",
+                      "wrap": true,
+                      "text": "@items('Apply_to_each_TeamsLeaderboard')?['TeamName']"
+                    },
+                    {
+                      "type": "TextBlock",
+                      "isSubtle": true,
+                      "spacing": "None",
+                      "wrap": true,
+                      "text": "@items('Apply_to_each_TeamsLeaderboard')?['ManagerName']"
+                    },
+                    {
+                      "type": "TextBlock",
+                      "isSubtle": true,
+                      "size": "Small",
+                      "spacing": "None",
+                      "wrap": true,
+                      "text": "@concat('Move ',outputs('Compose_Move'),' | ',string(items('Apply_to_each_TeamsLeaderboard')?['WindowTransfers']),if(equals(items('Apply_to_each_TeamsLeaderboard')?['WindowTransfers'],1),' transfer',' transfers'))"
+                    }
+                  ]
+                },
+                {
+                  "type": "Column",
+                  "width": "44px",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "weight": "Bolder",
+                      "horizontalAlignment": "Right",
+                      "text": "@string(items('Apply_to_each_TeamsLeaderboard')?['WindowPoints'])"
+                    },
+                    {
+                      "type": "TextBlock",
+                      "isSubtle": true,
+                      "spacing": "None",
+                      "horizontalAlignment": "Right",
+                      "text": "⌄"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "Compose_Move": {
+          "runAfter": {
+            "Compose_PrevRank": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@if(equals(outputs('Compose_PrevRank'),0),'-',if(less(items('Apply_to_each_TeamsLeaderboard')?['WindowRank'],outputs('Compose_PrevRank')),concat('▲',string(sub(outputs('Compose_PrevRank'),items('Apply_to_each_TeamsLeaderboard')?['WindowRank']))),if(greater(items('Apply_to_each_TeamsLeaderboard')?['WindowRank'],outputs('Compose_PrevRank')),concat('▼',string(sub(items('Apply_to_each_TeamsLeaderboard')?['WindowRank'],outputs('Compose_PrevRank')))),'=')))"
+        },
+        "Compose_PrevRank": {
+          "runAfter": {
+            "Filter_PrevRank": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@int(coalesce(first(body('Filter_PrevRank'))?['PrevRank'],0))"
+        },
+        "Filter_PrevRank": {
+          "type": "Query",
+          "inputs": {
+            "from": "@variables('varPrevRanks')",
+            "where": "@equals(string(item()?['ManagerID']),string(items('Apply_to_each_TeamsLeaderboard')?['ManagerID']))"
+          }
+        }
+      },
+      "runAfter": {
+        "Apply_to_each_PastWindow": [
+          "Succeeded"
+        ]
+      },
+      "type": "Foreach"
+    },
+    "Post_card_in_a_chat_or_channel": {
+      "runAfter": {
+        "Compose_Card": [
+          "Succeeded"
+        ]
+      },
+      "type": "OpenApiConnection",
+      "inputs": {
+        "parameters": {
+          "poster": "Flow bot",
+          "location": "Group chat",
+          "body/recipient": "19:00000000000040008000000000000000@thread.v2",
+          "body/messageBody": "@{string(outputs('Compose_Card'))}"
+        },
+        "host": {
+          "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams",
+          "connectionName": "shared_teams",
+          "operationId": "PostCardToConversation"
+        },
+        "authentication": "@parameters('$authentication')"
+      }
+    },
+    "Get_items": {
+      "runAfter": {
+        "Apply_to_each_Event": [
+          "Succeeded"
+        ]
+      },
+      "type": "OpenApiConnection",
+      "inputs": {
+        "parameters": {
+          "dataset": "https://example.invalid/sites/fpl",
+          "table": "00000000-0000-4000-8000-000000000000",
+          "$filter": "LeagueID eq @{int(outputs('Config_League_ID'))} and ManagerID eq 0",
+          "$top": 50
+        },
+        "host": {
+          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+          "connectionName": "shared_sharepointonline",
+          "operationId": "GetItems"
+        },
+        "authentication": "@parameters('$authentication')"
+      }
+    },
+    "Get_Max_Value": {
+      "runAfter": {
+        "Select_State_GW": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose",
+      "inputs": "@max(union(createArray(0),body('Select_State_GW')))"
+    },
+    "Initialize_variable_3": {
+      "runAfter": {
+        "Do_until_All_Managers_Loaded": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varWindowTransfers",
+            "type": "integer",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "Apply_to_each_Held_Window": {
+      "foreach": "@body('Filter_Held_Windows')",
+      "actions": {
+        "Filter_Held_Pending": {
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Filter_Pending_Moved')",
+            "where": "@and(greaterOrEquals(item()?['OrigGW'],int(items('Apply_to_each_Held_Window')?['WindowStartGW'])),lessOrEquals(item()?['OrigGW'],int(items('Apply_to_each_Held_Window')?['WindowEndGW'])))"
+          }
+        },
+        "Condition_Held_Released": {
+          "actions": {
+            "Get_Held_Winners": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItems"
+                },
+                "parameters": {
+                  "dataset": "https://example.invalid/sites/fpl",
+                  "table": "00000000-0000-4000-8000-000000000000",
+                  "$filter": "LeagueID eq @{int(outputs('Config_League_ID'))} and ManagerID ne 0 and WindowRank le 5 and WindowStartGW eq @{items('Apply_to_each_Held_Window')?['WindowStartGW']}",
+                  "$orderby": "WindowRank asc",
+                  "$top": 20
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Select_Held_Winner_Names": {
+              "runAfter": {
+                "Get_Held_Winners": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Get_Held_Winners')?['value']",
+                "select": {
+                  "type": "ColumnSet",
+                  "separator": true,
+                  "columns": [
+                    {
+                      "type": "Column",
+                      "width": "30px",
+                      "items": [
+                        {
+                          "type": "TextBlock",
+                          "weight": "Bolder",
+                          "text": "@concat('#',string(item()?['WindowRank']))"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Column",
+                      "width": "stretch",
+                      "items": [
+                        {
+                          "type": "TextBlock",
+                          "weight": "Bolder",
+                          "wrap": true,
+                          "text": "@item()?['TeamName']"
+                        },
+                        {
+                          "type": "TextBlock",
+                          "isSubtle": true,
+                          "size": "Small",
+                          "spacing": "None",
+                          "wrap": true,
+                          "text": "@concat(item()?['ManagerName'],' | ',string(item()?['WindowTransfers']),' transfers')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Column",
+                      "width": "44px",
+                      "items": [
+                        {
+                          "type": "TextBlock",
+                          "weight": "Bolder",
+                          "horizontalAlignment": "Right",
+                          "text": "@string(item()?['WindowPoints'])"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "Compose_Held_Card": {
+              "runAfter": {
+                "Select_Held_Winner_Names": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": {
+                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                "type": "AdaptiveCard",
+                "version": "1.4",
+                "msteams": {
+                  "width": "Full"
+                },
+                "body": [
+                  {
+                    "type": "Container",
+                    "style": "emphasis",
+                    "bleed": true,
+                    "items": [
+                      {
+                        "type": "TextBlock",
+                        "text": "@concat('🏆 GW',string(items('Apply_to_each_Held_Window')?['WindowStartGW']),'-GW',string(items('Apply_to_each_Held_Window')?['WindowEndGW']),' WINNERS')",
+                        "weight": "Bolder",
+                        "size": "Large",
+                        "wrap": true
+                      },
+                      {
+                        "type": "TextBlock",
+                        "isSubtle": true,
+                        "spacing": "None",
+                        "wrap": true,
+                        "text": "Top 5. The rescheduled match has now been played, so this window is closed."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Container",
+                    "spacing": "Medium",
+                    "items": "@body('Select_Held_Winner_Names')"
+                  }
+                ]
+              }
+            },
+            "Post_Held_Winner": {
+              "runAfter": {
+                "Compose_Held_Card": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams",
+                  "connectionName": "shared_teams",
+                  "operationId": "PostCardToConversation"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Group chat",
+                  "body/recipient": "19:00000000000040008000000000000000@thread.v2",
+                  "body/messageBody": "@{string(outputs('Compose_Held_Card'))}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Update_Held_State": {
+              "runAfter": {
+                "Post_Held_Winner": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "PatchItem"
+                },
+                "parameters": {
+                  "dataset": "https://example.invalid/sites/fpl",
+                  "table": "00000000-0000-4000-8000-000000000000",
+                  "id": "@int(items('Apply_to_each_Held_Window')?['ID'])",
+                  "item/Title": "@items('Apply_to_each_Held_Window')?['Title']",
+                  "item/WindowRank": 1,
+                  "item/LastUpdated": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Filter_Held_Pending": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {}
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@length(body('Filter_Held_Pending'))",
+                  0
+                ]
+              }
+            ]
+          },
+          "type": "If"
+        }
+      },
+      "runAfter": {
+        "Filter_Held_Windows": [
+          "Succeeded"
+        ]
+      },
+      "type": "Foreach"
+    },
+    "Apply_to_each_PastWindow": {
+      "foreach": "@union(body('Select_Past_Starts'),body('Select_Past_Starts'))",
+      "actions": {
+        "Filter_Past_Rows": {
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Get_Past_Rows')?['value']",
+            "where": "@equals(int(item()?['WindowStartGW']),items('Apply_to_each_PastWindow'))"
+          }
+        },
+        "Select_Past_Lines": {
+          "runAfter": {
+            "Filter_Past_Rows": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Filter_Past_Rows')",
+            "select": "@concat('#',string(item()?['WindowRank']),' ',item()?['TeamName'],' - ',string(item()?['WindowPoints']),' pts, ',string(item()?['WindowTransfers']),' transfers')"
+          }
+        },
+        "Filter_Past_Winners": {
+          "runAfter": {
+            "Select_Past_Lines": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Filter_Past_Rows')",
+            "where": "@equals(int(item()?['WindowRank']),1)"
+          }
+        },
+        "Select_Past_Winner_Names": {
+          "runAfter": {
+            "Filter_Past_Winners": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Filter_Past_Winners')",
+            "select": "@item()?['TeamName']"
+          }
+        },
+        "Filter_Past_Pending": {
+          "runAfter": {
+            "Select_Past_Winner_Names": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Filter_Pending_Moved')",
+            "where": "@and(greaterOrEquals(item()?['OrigGW'],items('Apply_to_each_PastWindow')),lessOrEquals(item()?['OrigGW'],min(add(items('Apply_to_each_PastWindow'),3),38)))"
+          }
+        },
+        "Append_Past_Header": {
+          "runAfter": {
+            "Filter_Past_Pending": [
+              "Succeeded"
+            ]
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "varPastWindows",
+            "value": {
+              "type": "ColumnSet",
+              "separator": true,
+              "selectAction": {
+                "type": "Action.ToggleVisibility",
+                "targetElements": "@createArray(concat('p_',string(items('Apply_to_each_PastWindow'))))"
+              },
+              "columns": [
+                {
+                  "type": "Column",
+                  "width": "stretch",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "weight": "Bolder",
+                      "wrap": true,
+                      "text": "@concat('GW',string(items('Apply_to_each_PastWindow')),'-GW',string(min(add(items('Apply_to_each_PastWindow'),3),38)),if(greater(length(body('Filter_Past_Pending')),0),': winners on hold',concat(': 1st ',join(body('Select_Past_Winner_Names'),' & '))))"
+                    }
+                  ]
+                },
+                {
+                  "type": "Column",
+                  "width": "20px",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "text": "⌄",
+                      "horizontalAlignment": "Right"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "Append_Past_Detail": {
+          "runAfter": {
+            "Append_Past_Header": [
+              "Succeeded"
+            ]
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "varPastWindows",
+            "value": {
+              "type": "Container",
+              "id": "@concat('p_',string(items('Apply_to_each_PastWindow')))",
+              "isVisible": false,
+              "items": [
+                {
+                  "type": "TextBlock",
+                  "wrap": true,
+                  "text": "@join(body('Select_Past_Lines'),decodeUriComponent('%0A%0A'))"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "runAfter": {
+        "Select_Past_Starts": [
+          "Succeeded"
+        ]
+      },
+      "type": "Foreach"
+    },
+    "Compose_Card": {
+      "runAfter": {
+        "Apply_to_each_TeamsLeaderboard": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose",
+      "inputs": {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "msteams": {
+          "width": "Full"
+        },
+        "body": [
+          {
+            "type": "Container",
+            "style": "emphasis",
+            "bleed": true,
+            "items": [
+              {
+                "type": "TextBlock",
+                "text": "⚽ FPL LEAGUE LEADERBOARD",
+                "weight": "Bolder",
+                "size": "Large",
+                "wrap": true
+              },
+              {
+                "type": "TextBlock",
+                "isSubtle": true,
+                "spacing": "None",
+                "wrap": true,
+                "text": "@concat('GW',string(variables('varWindowStartGW')),'-GW',string(outputs('Compose_WindowFullEnd')),' | after GW',string(variables('varWindowEndGW')))"
+              }
+            ]
+          },
+          {
+            "type": "TextBlock",
+            "weight": "Bolder",
+            "wrap": true,
+            "text": "@outputs('Compose_StatusText')"
+          },
+          {
+            "type": "ColumnSet",
+            "spacing": "Medium",
+            "columns": [
+              {
+                "type": "Column",
+                "width": "30px",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "isSubtle": true,
+                    "size": "Small",
+                    "text": "#"
+                  }
+                ]
+              },
+              {
+                "type": "Column",
+                "width": "stretch",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "isSubtle": true,
+                    "size": "Small",
+                    "wrap": true,
+                    "text": "Team (tap for details)"
+                  }
+                ]
+              },
+              {
+                "type": "Column",
+                "width": "44px",
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "isSubtle": true,
+                    "size": "Small",
+                    "horizontalAlignment": "Right",
+                    "text": "Pts"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Container",
+            "spacing": "None",
+            "items": "@variables('varCardRows')"
+          },
+          {
+            "type": "Container",
+            "id": "past_windows",
+            "isVisible": false,
+            "separator": true,
+            "items": "@variables('varPastWindows')"
+          },
+          {
+            "type": "Container",
+            "id": "rules",
+            "isVisible": false,
+            "separator": true,
+            "items": [
+              {
+                "type": "TextBlock",
+                "wrap": true,
+                "isSubtle": true,
+                "text": "Each 4-gameweek window is scored on its total points after hits. Ties go to fewer transfers, with Wildcard and Free Hit transfers excluded. The top 5 are announced in a separate message when a window closes (GW4, 8, 12 ... 36). If a match in the window is rescheduled, the winners are held until it has been played; its points count wherever FPL scores them."
+              }
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "type": "Action.ToggleVisibility",
+            "title": "Past windows",
+            "targetElements": [
+              "past_windows"
+            ]
+          },
+          {
+            "type": "Action.ToggleVisibility",
+            "title": "How scoring works",
+            "targetElements": [
+              "rules"
+            ]
+          },
+          {
+            "type": "Action.OpenUrl",
+            "title": "League on FPL",
+            "url": "@concat('https://fantasy.premierleague.com/leagues/',string(outputs('Config_League_ID')),'/standings/c')"
+          }
+        ]
+      }
+    },
+    "Compose_MinCode": {
+      "runAfter": {
+        "Select_Fixture_Codes": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose",
+      "inputs": "@min(body('Select_Fixture_Codes'))"
+    },
+    "Compose_StatusText": {
+      "runAfter": {
+        "Select_Pending_Labels": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose",
+      "inputs": "@if(not(equals(variables('varWindowEndGW'),outputs('Compose_WindowFullEnd'))),concat('In progress: standings after GW',string(variables('varWindowEndGW')),if(greater(length(body('Filter_Window_Pending')),0),concat('. Rescheduled: ',join(body('Select_Pending_Labels'),', ')),'')),if(greater(length(body('Filter_Window_Pending')),0),concat('⏸ Window complete, winners on hold. Waiting on: ',join(body('Select_Pending_Labels'),', ')),'Window complete: final standings. Winners in the next message.'))"
+    },
+    "Compose_WindowFullEnd": {
+      "runAfter": {
+        "Initialize_varPastWindows": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose",
+      "inputs": "@min(add(variables('varWindowStartGW'),3),38)"
+    },
+    "Condition_Post_Winners": {
+      "actions": {
+        "Filter_Top5": {
+          "type": "Query",
+          "inputs": {
+            "from": "@outputs('Compose_SortedLeaderboard')",
+            "where": "@lessOrEquals(item()?['WindowRank'],5)"
+          }
+        },
+        "Select_Winner_Rows": {
+          "runAfter": {
+            "Filter_Top5": [
+              "Succeeded"
+            ]
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Filter_Top5')",
+            "select": {
+              "type": "ColumnSet",
+              "separator": true,
+              "columns": [
+                {
+                  "type": "Column",
+                  "width": "30px",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "weight": "Bolder",
+                      "text": "@concat('#',string(item()?['WindowRank']))"
+                    }
+                  ]
+                },
+                {
+                  "type": "Column",
+                  "width": "stretch",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "weight": "Bolder",
+                      "wrap": true,
+                      "text": "@item()?['TeamName']"
+                    },
+                    {
+                      "type": "TextBlock",
+                      "isSubtle": true,
+                      "size": "Small",
+                      "spacing": "None",
+                      "wrap": true,
+                      "text": "@concat(item()?['ManagerName'],' | ',string(item()?['WindowTransfers']),' transfers')"
+                    }
+                  ]
+                },
+                {
+                  "type": "Column",
+                  "width": "44px",
+                  "items": [
+                    {
+                      "type": "TextBlock",
+                      "weight": "Bolder",
+                      "horizontalAlignment": "Right",
+                      "text": "@string(item()?['WindowPoints'])"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "Compose_Winners_Card": {
+          "runAfter": {
+            "Select_Winner_Rows": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": {
+            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+            "type": "AdaptiveCard",
+            "version": "1.4",
+            "msteams": {
+              "width": "Full"
+            },
+            "body": [
+              {
+                "type": "Container",
+                "style": "emphasis",
+                "bleed": true,
+                "items": [
+                  {
+                    "type": "TextBlock",
+                    "text": "@concat('🏆 GW',string(variables('varWindowStartGW')),'-GW',string(variables('varWindowEndGW')),' WINNERS')",
+                    "weight": "Bolder",
+                    "size": "Large",
+                    "wrap": true
+                  },
+                  {
+                    "type": "TextBlock",
+                    "isSubtle": true,
+                    "spacing": "None",
+                    "wrap": true,
+                    "text": "Top 5 for this 4-gameweek window"
+                  }
+                ]
+              },
+              {
+                "type": "Container",
+                "spacing": "Medium",
+                "items": "@body('Select_Winner_Rows')"
+              },
+              {
+                "type": "TextBlock",
+                "isSubtle": true,
+                "size": "Small",
+                "wrap": true,
+                "separator": true,
+                "text": "Ties: fewer transfers ranks higher (Wildcard and Free Hit excluded)."
+              }
+            ]
+          }
+        },
+        "Post_Winners": {
+          "runAfter": {
+            "Compose_Winners_Card": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams",
+              "connectionName": "shared_teams",
+              "operationId": "PostCardToConversation"
+            },
+            "parameters": {
+              "poster": "Flow bot",
+              "location": "Group chat",
+              "body/recipient": "19:00000000000040008000000000000000@thread.v2",
+              "body/messageBody": "@{string(outputs('Compose_Winners_Card'))}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "runAfter": {
+        "Post_card_in_a_chat_or_channel": [
+          "Succeeded"
+        ]
+      },
+      "else": {
+        "actions": {}
+      },
+      "expression": {
+        "and": [
+          {
+            "equals": [
+              "@variables('varWindowEndGW')",
+              "@outputs('Compose_WindowFullEnd')"
+            ]
+          },
+          {
+            "equals": [
+              "@length(body('Filter_Window_Pending'))",
+              0
+            ]
+          }
+        ]
+      },
+      "type": "If"
+    },
+    "Condition_State_Upsert": {
+      "actions": {
+        "Update_State": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "connectionName": "shared_sharepointonline",
+              "operationId": "PatchItem"
+            },
+            "parameters": {
+              "dataset": "https://example.invalid/sites/fpl",
+              "table": "00000000-0000-4000-8000-000000000000",
+              "id": "@int(first(body('Filter_State_ForWindow'))?['ID'])",
+              "item/Title": "@concat('[state] GW',string(variables('varWindowStartGW')))",
+              "item/WindowEndGW": "@variables('varWindowEndGW')",
+              "item/WindowRank": "@if(and(equals(variables('varWindowEndGW'),outputs('Compose_WindowFullEnd')),equals(length(body('Filter_Window_Pending')),0)),1,0)",
+              "item/LastUpdated": "@utcNow()"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "runAfter": {
+        "Filter_State_ForWindow": [
+          "Succeeded"
+        ]
+      },
+      "else": {
+        "actions": {
+          "Create_State": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                "connectionName": "shared_sharepointonline",
+                "operationId": "PostItem"
+              },
+              "parameters": {
+                "dataset": "https://example.invalid/sites/fpl",
+                "table": "00000000-0000-4000-8000-000000000000",
+                "item/Title": "@concat('[state] GW',string(variables('varWindowStartGW')))",
+                "item/WindowKey": "@concat(string(outputs('Config_League_ID')),'-GW',string(variables('varWindowStartGW')),'-STATE')",
+                "item/LeagueID": "@int(outputs('Config_League_ID'))",
+                "item/ManagerID": 0,
+                "item/ManagerName": "state",
+                "item/TeamName": "state",
+                "item/WindowStartGW": "@variables('varWindowStartGW')",
+                "item/WindowEndGW": "@variables('varWindowEndGW')",
+                "item/WindowPoints": 0,
+                "item/WindowRank": "@if(and(equals(variables('varWindowEndGW'),outputs('Compose_WindowFullEnd')),equals(length(body('Filter_Window_Pending')),0)),1,0)",
+                "item/CumulativePoints": 0,
+                "item/PreviousCumulativePoints": 0,
+                "item/LastUpdated": "@utcNow()",
+                "item/WindowTransfers": 0
+              },
+              "authentication": "@parameters('$authentication')"
+            }
+          }
+        }
+      },
+      "expression": {
+        "and": [
+          {
+            "greater": [
+              "@length(body('Filter_State_ForWindow'))",
+              0
+            ]
+          }
+        ]
+      },
+      "type": "If"
+    },
+    "Filter_Held_Windows": {
+      "runAfter": {
+        "Filter_Pending_Moved": [
+          "Succeeded"
+        ]
+      },
+      "type": "Query",
+      "inputs": {
+        "from": "@body('Get_items')?['value']",
+        "where": "@and(equals(int(item()?['WindowRank']),0),greaterOrEquals(int(item()?['WindowEndGW']),min(add(int(item()?['WindowStartGW']),3),38)))"
+      }
+    },
+    "Filter_Pending_Moved": {
+      "runAfter": {
+        "Select_Fixtures": [
+          "Succeeded"
+        ]
+      },
+      "type": "Query",
+      "inputs": {
+        "from": "@body('Select_Fixtures')",
+        "where": "@and(equals(item()?['Finished'],false),not(equals(item()?['Event'],item()?['OrigGW'])))"
+      }
+    },
+    "Filter_State_ForWindow": {
+      "runAfter": {
+        "Condition_Post_Winners": [
+          "Succeeded"
+        ]
+      },
+      "type": "Query",
+      "inputs": {
+        "from": "@body('Get_items')?['value']",
+        "where": "@equals(int(item()?['WindowStartGW']),variables('varWindowStartGW'))"
+      }
+    },
+    "Filter_Window_Pending": {
+      "runAfter": {
+        "Compose_WindowFullEnd": [
+          "Succeeded"
+        ]
+      },
+      "type": "Query",
+      "inputs": {
+        "from": "@body('Filter_Pending_Moved')",
+        "where": "@and(greaterOrEquals(item()?['OrigGW'],variables('varWindowStartGW')),lessOrEquals(item()?['OrigGW'],outputs('Compose_WindowFullEnd')))"
+      }
+    },
+    "Get_Past_Rows": {
+      "runAfter": {
+        "Compose_StatusText": [
+          "Succeeded"
+        ]
+      },
+      "type": "OpenApiConnection",
+      "inputs": {
+        "host": {
+          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+          "connectionName": "shared_sharepointonline",
+          "operationId": "GetItems"
+        },
+        "parameters": {
+          "dataset": "https://example.invalid/sites/fpl",
+          "table": "00000000-0000-4000-8000-000000000000",
+          "$filter": "LeagueID eq @{int(outputs('Config_League_ID'))} and ManagerID ne 0 and WindowStartGW lt @{variables('varWindowStartGW')}",
+          "$orderby": "WindowStartGW asc,WindowRank asc",
+          "$top": 500
+        },
+        "authentication": "@parameters('$authentication')"
+      }
+    },
+    "HTTP_Fixtures": {
+      "runAfter": {
+        "Get_Max_Value": [
+          "Succeeded"
+        ]
+      },
+      "type": "Http",
+      "inputs": {
+        "uri": "https://fantasy.premierleague.com/api/fixtures/",
+        "method": "GET"
+      },
+      "runtimeConfiguration": {
+        "contentTransfer": {
+          "transferMode": "Chunked"
+        }
+      }
+    },
+    "Initialize_varPastWindows": {
+      "runAfter": {
+        "Initialize_variable_2": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varPastWindows",
+            "type": "array",
+            "value": []
+          }
+        ]
+      }
+    },
+    "Initialize_varPrevRanks": {
+      "runAfter": {
+        "Initialize_variable_1_1_1_2_1_1_1": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "varPrevRanks",
+            "type": "array",
+            "value": []
+          }
+        ]
+      }
+    },
+    "Select_Fixture_Codes": {
+      "runAfter": {
+        "HTTP_Fixtures": [
+          "Succeeded"
+        ]
+      },
+      "type": "Select",
+      "inputs": {
+        "from": "@body('HTTP_Fixtures')",
+        "select": "@int(item()?['code'])"
+      }
+    },
+    "Select_Fixtures": {
+      "runAfter": {
+        "Compose_MinCode": [
+          "Succeeded"
+        ]
+      },
+      "type": "Select",
+      "inputs": {
+        "from": "@body('HTTP_Fixtures')",
+        "select": {
+          "Finished": "@item()?['finished']",
+          "Event": "@item()?['event']",
+          "OrigGW": "@div(add(sub(int(item()?['code']),outputs('Compose_MinCode')),10),10)",
+          "Label": "@concat(body('HTTP_Bootstrap')?['teams'][sub(int(item()?['team_h']),1)]?['short_name'],' v ',body('HTTP_Bootstrap')?['teams'][sub(int(item()?['team_a']),1)]?['short_name'])"
+        }
+      }
+    },
+    "Select_Past_Starts": {
+      "runAfter": {
+        "Get_Past_Rows": [
+          "Succeeded"
+        ]
+      },
+      "type": "Select",
+      "inputs": {
+        "from": "@body('Get_Past_Rows')?['value']",
+        "select": "@int(item()?['WindowStartGW'])"
+      }
+    },
+    "Select_Pending_Labels": {
+      "runAfter": {
+        "Filter_Window_Pending": [
+          "Succeeded"
+        ]
+      },
+      "type": "Select",
+      "inputs": {
+        "from": "@body('Filter_Window_Pending')",
+        "select": "@concat(item()?['Label'],' (originally GW',string(item()?['OrigGW']),')')"
+      }
+    },
+    "Select_State_GW": {
+      "runAfter": {
+        "Get_items": [
+          "Succeeded"
+        ]
+      },
+      "type": "Select",
+      "inputs": {
+        "from": "@body('Get_items')?['value']",
+        "select": "@int(item()?['WindowEndGW'])"
+      }
+    }
+  }
+}

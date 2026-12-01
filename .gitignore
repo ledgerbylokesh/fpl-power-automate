@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+# Allow only the distributable flow archive and the synthetic CSV.
+*.zip
+!/power-automate/fpl-window-leaderboard.zip
+*.csv
+!/examples/leaderboard.sample.csv

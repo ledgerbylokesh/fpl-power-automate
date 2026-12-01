@@ -1,0 +1,6 @@
+Title,WindowKey,LeagueID,ManagerID,ManagerName,TeamName,WindowStartGW,WindowEndGW,WindowPoints,WindowRank,CumulativePoints,PreviousCumulativePoints,LastUpdated,WindowTransfers
+Demo Rovers - GW5-8,900000000-GW5-900000001,900000000,900000001,Demo Manager A,Demo Rovers,5,8,192,1,667,475,2026-01-01T08:00:00Z,2
+Demo City - GW5-8,900000000-GW5-900000002,900000000,900000002,Demo Manager B,Demo City,5,8,192,1,653,461,2026-01-01T08:00:00Z,2
+Demo Athletic - GW5-8,900000000-GW5-900000003,900000000,900000003,Demo Manager C,Demo Athletic,5,8,192,3,695,503,2026-01-01T08:00:00Z,3
+Demo United - GW5-8,900000000-GW5-900000004,900000000,900000004,Demo Manager D,Demo United,5,8,181,4,624,443,2026-01-01T08:00:00Z,1
+[state] GW5,900000000-GW5-STATE,900000000,0,state,state,5,8,0,1,0,0,2026-01-01T08:00:00Z,0
